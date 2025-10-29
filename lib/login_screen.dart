@@ -2,19 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:rive/rive.dart';
 import 'package:flutter_rating/flutter_rating.dart';
 
-
-  //Cerebro de la lógica de las animaciones
-  StateMachineController? controller;
-  SMITrigger? trigSuccess;
-  SMITrigger? trigFail;
-
-
-  //Focus node para las estrellas
-  final starFocusNode = FocusNode();
+// Cerebro de la lógica de las animaciones
+StateMachineController? controller;
+SMITrigger? trigSuccess;
+SMITrigger? trigFail;
+Artboard? mainArtboard;
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
-
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -25,15 +20,39 @@ class _LoginScreenState extends State<LoginScreen> {
   double rating = 0.0;
   int starCount = 5;
 
+  // Función para reiniciar el controlador y disparar el trigger
+  Future<void> _restartControllerAndTrigger(bool? isSuccess) async {
+    if (mainArtboard == null || controller == null) return;
+
+    // 1️⃣ Remover el controlador actual
+    mainArtboard!.removeController(controller!);
+
+    // 2️⃣ Crear uno nuevo
+    controller = StateMachineController.fromArtboard(mainArtboard!, 'Login Machine');
+    if (controller != null) {
+      mainArtboard!.addController(controller!);
+      trigSuccess = controller!.findSMI('trigSuccess');
+      trigFail = controller!.findSMI('trigFail');
+    }
+
+    // 3️⃣ Esperar un frame antes de disparar el trigger
+    await Future.delayed(const Duration(milliseconds: 50));
+
+    if (isSuccess == null) return;
+
+    if (isSuccess) {
+      trigSuccess?.fire();
+    } else {
+      trigFail?.fire();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    // para obtener el tamaño de la pantalla del disp.
     final Size size = MediaQuery.of(context).size;
 
     return Scaffold(
-      // evita notch o cámaras frontales
       body: SafeArea(
-        // margen interior
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(
@@ -45,19 +64,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: RiveAnimation.asset(
                   'assets/animated_login_character.riv',
                   stateMachines: ['Login Machine'],
-                  //Al iniciarse 
-                  onInit:(artboard){
+                  onInit: (artboard) {
+                    mainArtboard = artboard;
                     controller =
-                     StateMachineController.fromArtboard(
-                      artboard, 'Login Machine',
-                      );
-                      //Verificar que inicio bien
-                    if (controller == null) return;
-                    artboard.addController(controller!);
-                    trigSuccess = controller!.findSMI('trigSuccess');
-                    trigFail = controller!.findSMI('trigFail');
-                  }
-                  
+                        StateMachineController.fromArtboard(artboard, 'Login Machine');
+                    if (controller != null) {
+                      artboard.addController(controller!);
+                      trigSuccess = controller!.findSMI('trigSuccess');
+                      trigFail = controller!.findSMI('trigFail');
+                    }
+                  },
                 ),
               ),
               const SizedBox(height: 10),
@@ -79,7 +95,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   color: Colors.grey,
                 ),
               ),
-
               const Text(
                 'Tap a Star to rate!',
                 style: TextStyle(
@@ -89,6 +104,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 30),
+
+              // ⭐ Star Rating
               StarRating(
                 size: 40.0,
                 rating: rating,
@@ -96,19 +113,23 @@ class _LoginScreenState extends State<LoginScreen> {
                 borderColor: Colors.grey,
                 allowHalfRating: true,
                 starCount: starCount,
-                onRatingChanged: (rating) => setState(() {
-                  this.rating = rating;
+                onRatingChanged: (rating) async {
+                  setState(() {
+                    this.rating = rating;
+                  });
 
-                //Lógica de las animaciones según la calificación
-                if(rating <= 2){
-                  trigFail?.change(true);
-                } else {
-                  trigSuccess?.change(true);
-                }
-                }),
+                  // Lógica de animaciones usando reinicio del controlador
+                  if (rating <= 2) {
+                    await _restartControllerAndTrigger(false);
+                  } else if (rating == 3) {
+                    await _restartControllerAndTrigger(null);
+                  } else {
+                    await _restartControllerAndTrigger(true);
+                  }
+                },
               ),
               const SizedBox(height: 20),
-              //Primer boton
+
               SizedBox(
                 width: size.width,
                 height: 50,
@@ -119,16 +140,18 @@ class _LoginScreenState extends State<LoginScreen> {
                       borderRadius: BorderRadius.circular(12.0),
                     ),
                   ),
-                             onPressed: () {},
-                  child: const Text('Rate now',
-                    style: TextStyle(fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,),
-                  ), 
-                )
+                  onPressed: () {},
+                  child: const Text(
+                    'Rate now',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
               ),
-              const SizedBox(height:10),
-              //Segundo boton
+              const SizedBox(height: 10),
               SizedBox(
                 width: size.width,
                 height: 50,
@@ -139,15 +162,17 @@ class _LoginScreenState extends State<LoginScreen> {
                       borderRadius: BorderRadius.circular(30.0),
                     ),
                   ),
-                             onPressed: () {},
-                  child: const Text('NO THANKS',
-                    style: TextStyle(fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.blue,),
+                  onPressed: () {},
+                  child: const Text(
+                    'NO THANKS',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.blue,
+                    ),
                   ),
-               ),
-            )
-            
+                ),
+              ),
             ],
           ),
         ),
