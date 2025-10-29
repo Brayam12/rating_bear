@@ -2,8 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:rive/rive.dart';
 import 'package:flutter_rating/flutter_rating.dart';
 
+
+  //Cerebro de la lógica de las animaciones
+  StateMachineController? controller;
+  SMITrigger? trigSuccess;
+  SMITrigger? trigFail;
+  SMINumber? numLook;
+  
+  //Focus node para las estrellas
+  final starFocusNode = FocusNode();
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
+
+
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -54,11 +66,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   color: Colors.grey,
                 ),
               ),
-              const SizedBox(height: 10),
+
               const Text(
-                'Tap a Star to rate',
+                'Tap a Star to rate!',
                 style: TextStyle(
-                  fontSize: 25.0,
+                  fontSize: 20.0,
                   fontWeight: FontWeight.bold,
                   color: Colors.grey,
                 ),
@@ -76,10 +88,44 @@ class _LoginScreenState extends State<LoginScreen> {
                 }),
               ),
               const SizedBox(height: 20),
-              Text(
-                "Your rating is: $rating",
-                style: const TextStyle(fontSize: 25.0),
+              //Primer boton
+              SizedBox(
+                width: size.width,
+                height: 50,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.blue,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30.0),
+                    ),
+                  ),
+                             onPressed: () {},
+                  child: const Text('Rate now',
+                    style: TextStyle(fontSize: 20,
+                    color: Colors.white,),
+                  ),
+                )
               ),
+              const SizedBox(height:10),
+              //Segundo boton
+              SizedBox(
+                width: size.width,
+                height: 50,
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30.0),
+                    ),
+                  ),
+                             onPressed: () {},
+                  child: const Text('NO THANKS',
+                    style: TextStyle(fontSize: 20,
+                    color: Colors.blue,),
+                  ),
+               ),
+            )
+            
             ],
           ),
         ),
